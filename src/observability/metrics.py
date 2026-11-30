@@ -2,7 +2,7 @@
 src/observability/metrics.py
 Prometheus metrics emitters for real-time constellation telemetry, policy optimization, and MCP latency monitoring.
 """
-
+import threading
 from prometheus_client import Counter, Gauge, Histogram, start_http_server
 
 # Tier 1: Control Plane Metrics (MAPPO Policy)
@@ -25,7 +25,16 @@ MCP_TOOL_LATENCY_SECONDS = Histogram(
 RAG_RETRIEVAL_HIT_COUNT = Counter("rag_retrieval_hits_total", "Total successfully retrieved RAG telemetry context documents")
 LLM_TOKEN_USAGE_COUNTER = Counter("copilot_llm_tokens_total", "Total LLM tokens consumed by Ground Telemetry Copilot", ["token_type"])
 
+_EXPORTER_LOCK = threading.Lock()
+_EXPORTER_STARTED = False
+
+
 def start_metrics_exporter(port: int = 8000, addr: str = "0.0.0.0"):
     """Starts the Prometheus metrics HTTP endpoint."""
-    start_http_server(port)
-    print(f"[Prometheus Exporter] Exposing metrics at http://localhost:{port}/metrics")
+    global _EXPORTER_STARTED
+    with _EXPORTER_LOCK:
+        if _EXPORTER_STARTED:
+            return
+        start_http_server(port, addr=addr)
+        _EXPORTER_STARTED = True
+        print(f"[Prometheus Exporter] Exposing metrics at http://{addr}:{port}/metrics")

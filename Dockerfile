@@ -1,4 +1,3 @@
-
 FROM python:3.10-slim
 
 WORKDIR /app
@@ -14,10 +13,9 @@ COPY . .
 
 # Install Python package and dependencies
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir .
+    pip install --no-cache-dir . && \
+    chmod +x scripts/start_all.sh
 
-# Prometheus metrics and FastMCP HTTP
-EXPOSE 8001 8000 8080
+EXPOSE 8000 8001 8080
 
-# Start MCP server
-CMD ["python", "-u", "-m", "src.mcp.server"]
+CMD ["./scripts/start_all.sh"]
